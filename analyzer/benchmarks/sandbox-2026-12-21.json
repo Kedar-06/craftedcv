@@ -1,0 +1,47 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+    "cpus": 1
+  },
+  "results": [
+    {
+      "mode": "lite",
+      "startup_s": 0.37,
+      "idle_rss_mb": 47.1,
+      "30_bullets": {
+        "p50_ms": 17,
+        "p95_ms": 24,
+        "first_ms": 17,
+        "requests": 40
+      },
+      "150_bullets": {
+        "p50_ms": 23,
+        "p95_ms": 36,
+        "first_ms": 23,
+        "requests": 40
+      },
+      "rss_after_load_mb": 48.6,
+      "peak_rss_mb": 48.6
+    },
+    {
+      "mode": "spacy",
+      "startup_s": 1.13,
+      "idle_rss_mb": 168.4,
+      "30_bullets": {
+        "p50_ms": 31,
+        "p95_ms": 42,
+        "first_ms": 30,
+        "requests": 40
+      },
+      "150_bullets": {
+        "p50_ms": 86,
+        "p95_ms": 97,
+        "first_ms": 85,
+        "requests": 40
+      },
+      "rss_after_load_mb": 181.5,
+      "peak_rss_mb": 181.5
+    }
+  ]
+}

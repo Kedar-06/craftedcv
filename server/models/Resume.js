@@ -49,6 +49,8 @@ const ResumeSchema = new mongoose.Schema(
   { timestamps: true, minimize: false }
 );
 
+ResumeSchema.index({ userId: 1, updatedAt: -1 }); // supports the paginated dashboard list
+
 const Resume = mongoose.model("Resume", ResumeSchema);
 
 export default Resume;

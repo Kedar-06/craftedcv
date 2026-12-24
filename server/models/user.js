@@ -11,7 +11,7 @@ const UserSchema = new mongoose.Schema(
 );
 
 UserSchema.methods.comparePassword = function (password) {
-  return bcrypt.compareSync(password, this.password);
+  return bcrypt.compare(password, this.password); // async: bcrypt work runs off the event loop
 };
 
 const User = mongoose.model("User", UserSchema);

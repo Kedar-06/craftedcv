@@ -2,114 +2,83 @@ import User from "../models/user.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Resume from "../models/Resume.js";
+import { conflict, notFound, unauthorized } from "../utils/AppError.js";
 
-const generateToken = (userId) => {
-  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+// Errors are thrown as AppError (or bubble up from Mongoose) and formatted by middlewares/errorHandler.js.
+// Express 5 forwards rejected promises from async handlers, so no try/catch is needed here.
+
+const generateToken = (userId) =>
+  jwt.sign({ userId }, process.env.JWT_SECRET, {
+    algorithm: "HS256",
     expiresIn: "7d",
   });
-  return token;
-};
 
-// Controller for user registration
 // POST: /api/users/register
 export const registerUser = async (req, res) => {
-  try {
-    const { name, email, password } = req.body;
+  const { name, email, password } = req.body;
 
-    // Check if required fields are present
-    if (!name || !email || !password) {
-      return res.status(400).json({ message: "Missing required fields" });
-    }
-    const user = await User.findOne({ email });
-    if (user) {
-      return res.status(400).json({ message: "User already exists" });
-    }
+  if (await User.findOne({ email })) throw conflict("User already exists");
 
-    // Create new user
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-    });
+  const hashedPassword = await bcrypt.hash(password, 10);
+  const newUser = await User.create({ name, email, password: hashedPassword });
 
-    // Return success message
-    const token = generateToken(newUser._id);
-    newUser.password = undefined;
+  const token = generateToken(newUser._id);
+  newUser.password = undefined;
 
-    return res.status(201).json({
-      message: "User created successfully",
-      token,
-      user: newUser,
-    });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
-  }
+  return res.status(201).json({
+    message: "User created successfully",
+    token,
+    user: newUser,
+  });
 };
 
-// Controller for user login
 // POST: /api/users/login
-
 export const loginUser = async (req, res) => {
-  try {
-    const { email, password } = req.body;
+  const { email, password } = req.body;
 
-    // Check if user exists
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ message: "Invalid email or password" });
-    }
-
-    // Check if password is correct
-    if (!user.comparePassword(password)) {
-      return res.status(400).json({ message: "Invalid email or password" });
-    }
-
-    // Return success message
-    const token = generateToken(user._id);
-    user.password = undefined;
-
-    return res.status(200).json({
-      message: "Login successful",
-      token,
-      user,
-    });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
+  const user = await User.findOne({ email });
+  if (!user || !(await user.comparePassword(password))) {
+    throw unauthorized("Invalid email or password");
   }
+
+  const token = generateToken(user._id);
+  user.password = undefined;
+
+  return res.status(200).json({ message: "Login successful", token, user });
 };
 
-// Controller for user by id
 // GET: /api/users/data
-
 export const getUserById = async (req, res) => {
-  try {
-    const userId = req.userId;
+  const user = await User.findById(req.userId);
+  if (!user) throw notFound("User not found!");
 
-    // Check if user exists
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: "User not found!" });
-    }
-
-    // Return user
-    user.password = undefined;
-    return res.status(200).json({ user });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
-  }
+  user.password = undefined;
+  return res.status(200).json({ user });
 };
 
-// Controller for getting user resumes
-// GET: /api/users/resumes
+// GET: /api/users/resumes?page=1&limit=12
+// Returns a page of lightweight resume summaries (full documents are loaded by /api/resumes/get/:id).
 export const getUserResumes = async (req, res) => {
-  try {
-    const userId = req.userId;
+  const { page, limit } = req.validatedQuery;
+  const filter = { userId: req.userId };
 
-    // return user resumes
-    const resumes = await Resume.find({ userId });
-    return res.status(200).json({ resumes });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
-  }
+  const [resumes, total] = await Promise.all([
+    Resume.find(filter)
+      .select("title public template accent_color createdAt updatedAt")
+      .sort({ updatedAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Resume.countDocuments(filter),
+  ]);
+
+  return res.status(200).json({
+    resumes,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      hasMore: page * limit < total,
+    },
+  });
 };

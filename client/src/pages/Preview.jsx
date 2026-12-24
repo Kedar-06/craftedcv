@@ -10,6 +10,7 @@ const Preview = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [resumeData, setResumeData] = useState(null);
   const [message, setMessage] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false); // server/network problem, as opposed to a missing resume
 
   const funnyMessages = [
     "Oops… This Resume Took a Coffee Break ☕",
@@ -25,6 +26,9 @@ const Preview = () => {
       setResumeData(data.resume);
     } catch (error) {
       console.log(error.message);
+      // 404/400 mean "no such public resume"; anything else (429, 5xx, offline) is a temporary problem
+      const status = error.response?.status;
+      setLoadFailed(!(status === 404 || status === 400));
     } finally {
       setIsLoading(false);
     }
@@ -66,8 +70,8 @@ const Preview = () => {
     <div className="relative flex flex-col items-center justify-center h-screen bg-slate-50 font-poppins overflow-hidden">
       {/* Decorative Quartz Background Blobs */}
       <div className="absolute inset-0 pointer-events-none -z-10">
-        <div className="absolute top-[-10%] left-[-10%] size-[500px] bg-indigo-200/20 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[0%] right-[-5%] size-[400px] bg-violet-200/20 blur-[100px] rounded-full" />
+        <div className="absolute top-[-10%] left-[-10%] size-125 bg-indigo-200/20 blur-[120px] rounded-full" />
+        <div className="absolute bottom-[0%] right-[-5%] size-100 bg-violet-200/20 blur-[100px] rounded-full" />
       </div>
 
       <div className="text-center px-6 animate-in zoom-in duration-500">
@@ -76,12 +80,13 @@ const Preview = () => {
         </div>
 
         <h1 className="text-3xl md:text-5xl font-black text-slate-900 leading-tight mb-4">
-          {message}
+          {loadFailed ? "We couldn't load this resume right now" : message}
         </h1>
 
         <p className="text-slate-500 max-w-md mx-auto mb-10">
-          The document you are looking for might have been moved, set to
-          private, or deleted by the author.
+          {loadFailed
+            ? "The server is busy or unreachable. Please wait a moment and refresh the page."
+            : "The document you are looking for might have been moved, set to private, or deleted by the author."}
         </p>
 
         <Link

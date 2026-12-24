@@ -15,6 +15,11 @@ import api from "../configs/api";
 import toast from "react-hot-toast";
 import pdfToText from "react-pdftotext";
 
+import { getErrorMessage } from "../utils/getErrorMessage";
+import { useFeatures } from "../hooks/useFeatures";
+import AiNotice from "../components/AiNotice";
+const PAGE_SIZE = 12;
+
 const Dashboard = () => {
   const { user, token } = useSelector((state) => state.auth);
   const colors = ["#9333ea", "#d97706", "#dc2626", "#0284c7", "#16a34a"];
@@ -28,17 +33,24 @@ const Dashboard = () => {
 
   const navigate = useNavigate();
 
-  const loadAllResumes = async () => {
+  const features = useFeatures();
+  const importUnavailable = features.ai?.enabled === false;
+  const [pagination, setPagination] = useState(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  // Loads one page; page 1 replaces the list, later pages are appended.
+  const loadAllResumes = async (page = 1) => {
+    setIsLoadingMore(true);
     try {
       const { data } = await api.get("/api/users/resumes", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        params: { page, limit: PAGE_SIZE },
       });
-      setAllResumes(data.resumes);
+      setAllResumes((prev) => (page === 1 ? data.resumes : [...prev, ...data.resumes]));
+      setPagination(data.pagination);
     } catch (error) {
-      toast.error(error?.response?.data?.message || error.message);
+      toast.error(getErrorMessage(error));
     }
+    setIsLoadingMore(false);
   };
 
   const createResume = async (event) => {
@@ -53,12 +65,12 @@ const Dashboard = () => {
           },
         },
       );
-      setAllResumes([...allResumes, data.resume]);
+      setAllResumes([data.resume, ...allResumes]); // list is newest-first
       setTitle("");
       setShowCreateResume(false);
       navigate(`/app/builder/${data.resume._id}`);
     } catch (error) {
-      toast.error(error?.response?.data?.message || error.message);
+      toast.error(getErrorMessage(error));
     }
   };
 
@@ -81,7 +93,7 @@ const Dashboard = () => {
       setShowUploadResume(false);
       navigate(`/app/builder/${data.resumeId}`);
     } catch (error) {
-      toast.error(error?.response?.data?.message || error.message);
+      toast.error(getErrorMessage(error));
     }
     setIsLoading(false);
   };
@@ -103,7 +115,7 @@ const Dashboard = () => {
       setEditResumeId("");
       toast.success(data.message);
     } catch (error) {
-      toast.error(error?.response?.data?.message || error.message);
+      toast.error(getErrorMessage(error));
     }
   };
 
@@ -119,10 +131,11 @@ const Dashboard = () => {
           },
         });
         setAllResumes(allResumes.filter((resume) => resume._id !== resumeId));
+        setPagination((p) => p && { ...p, total: p.total - 1 });
         toast.success(data.message);
       }
     } catch (error) {
-      toast.error(error?.response?.data?.message || error.message);
+      toast.error(getErrorMessage(error));
     }
   };
 
@@ -133,8 +146,8 @@ const Dashboard = () => {
     <div className="min-h-screen bg-[#F8FAFC] font-poppins selection:bg-indigo-100">
       {/* Background Decorative Mesh - Pure Polish */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute -top-[10%] -left-[10%] size-[500px] bg-indigo-200/20 blur-[120px] rounded-full" />
-        <div className="absolute top-[20%] -right-[5%] size-[400px] bg-violet-200/20 blur-[100px] rounded-full" />
+        <div className="absolute -top-[10%] -left-[10%] size-125 bg-indigo-200/20 blur-[120px] rounded-full" />
+        <div className="absolute top-[20%] -right-[5%] size-100 bg-violet-200/20 blur-[100px] rounded-full" />
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-16">
@@ -236,6 +249,18 @@ const Dashboard = () => {
           })}
         </div>
 
+        {pagination?.hasMore && (
+          <div className="mt-10 flex justify-center">
+            <button
+              disabled={isLoadingMore}
+              onClick={() => loadAllResumes(pagination.page + 1)}
+              className="px-6 py-3 rounded-2xl bg-white border border-slate-200 font-semibold text-slate-700 hover:border-indigo-400 hover:text-indigo-600 transition disabled:opacity-60"
+            >
+              {isLoadingMore ? "Loading..." : `Load more (${allResumes.length} of ${pagination.total})`}
+            </button>
+          </div>
+        )}
+
         {/* --- Unified Glass Modal Overlay --- */}
         {(showCreateResumes || showUploadResumes || editResumeId) && (
           <div className="fixed inset-0 z-100 flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-300">
@@ -271,6 +296,10 @@ const Dashboard = () => {
                   placeholder="e.g. Fullstack Developer"
                 />
 
+                {showUploadResumes && importUnavailable && (
+                  <AiNotice message="Importing a PDF uses AI, which is unavailable right now. You can still create a resume from scratch." />
+                )}
+
                 {showUploadResumes && (
                   <label className="block group">
                     <div
@@ -293,7 +322,7 @@ const Dashboard = () => {
                 )}
 
                 <button
-                  disabled={isLoading}
+                  disabled={isLoading || (showUploadResumes && importUnavailable)}
                   onClick={
                     showCreateResumes
                       ? createResume

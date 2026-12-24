@@ -11,6 +11,7 @@ import {
   FileText,
   FolderIcon,
   GraduationCap,
+  ListChecks,
   SaveIcon,
   Share2Icon,
   Sparkles,
@@ -25,10 +26,12 @@ import ExperienceForm from "../components/ExperienceForm";
 import EducationForm from "../components/EducationForm";
 import ProjectForm from "../components/ProjectForm";
 import SkillsForm from "../components/SkillsForm";
+import ResumeFeedback from "../components/ResumeFeedback";
 import api from "../configs/api";
 import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
 
+import { getErrorMessage } from "../utils/getErrorMessage";
 const ResumeBuilder = () => {
   const { resumeId } = useParams();
   const { token } = useSelector((state) => state.auth);
@@ -70,14 +73,13 @@ const ResumeBuilder = () => {
       }
     } catch (error) {
       // Improved error logging
-      const errorMsg = error.response?.data?.message || error.message;
+      const errorMsg = getErrorMessage(error);
       console.error("Error loading resume:", errorMsg);
       toast.error("Failed to load resume: " + errorMsg);
     }
   };
 
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
-  const [removeBackground, setRemoveBackground] = useState(false);
 
   const sections = [
     { id: "personal", name: "Personal Info", icon: User },
@@ -86,6 +88,7 @@ const ResumeBuilder = () => {
     { id: "education", name: "Education", icon: GraduationCap },
     { id: "projects", name: "Projects", icon: FolderIcon },
     { id: "skills", name: "Skills", icon: Sparkles },
+    { id: "feedback", name: "Feedback", icon: ListChecks },
   ];
 
   const activeSection = sections[activeSectionIndex];
@@ -113,6 +116,7 @@ const ResumeBuilder = () => {
       toast.success(data.message);
     } catch (error) {
       console.error("Error Saving Resume:", error);
+      toast.error(getErrorMessage(error));
     }
   };
 
@@ -149,8 +153,6 @@ const ResumeBuilder = () => {
       const formData = new FormData();
       formData.append("resumeId", resumeId);
       formData.append("resumeData", JSON.stringify(updatedResumeData));
-
-      if (removeBackground) formData.append("removeBackground", "yes");
 
       if (typeof resumeData.personal_info.image === "object") {
         formData.append("image", resumeData.personal_info.image);
@@ -251,8 +253,6 @@ const ResumeBuilder = () => {
                     onChange={(data) =>
                       setResumeData((p) => ({ ...p, personal_info: data }))
                     }
-                    removeBackground={removeBackground}
-                    setRemoveBackground={setRemoveBackground}
                   />
                 )}
                 {activeSection.id === "summary" && (
@@ -302,6 +302,9 @@ const ResumeBuilder = () => {
                     }
                     setResumeData={setResumeData}
                   />
+                )}
+                {activeSection.id === "feedback" && (
+                  <ResumeFeedback resumeData={resumeData} />
                 )}
               </div>
 

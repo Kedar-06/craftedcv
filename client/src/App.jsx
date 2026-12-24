@@ -10,6 +10,7 @@ import api from "./configs/api";
 import { login, setLoading } from "./app/features/authSlice";
 import { Toaster } from "react-hot-toast";
 
+import { getErrorMessage } from "./utils/getErrorMessage";
 const App = () => {
   const dispatch = useDispatch();
 
@@ -31,7 +32,7 @@ const App = () => {
     } catch (error) {
       console.error(
         "Auth initialization failed:",
-        error.response?.data?.message || error.message,
+        getErrorMessage(error),
       );
       // If token is invalid, clear it
       localStorage.removeItem("token");

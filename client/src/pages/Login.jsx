@@ -5,11 +5,12 @@ import api from "../configs/api";
 import { login } from "../app/features/authSlice";
 import toast from "react-hot-toast";
 
+import { getErrorMessage } from "../utils/getErrorMessage";
 const Login = () => {
   const dispatch = useDispatch();
   const query = new URLSearchParams(window.location.search);
   const urlState = query.get("state");
-  const [state, setState] = React.useState(urlState || "login");
+  const [state, setState] = React.useState(urlState === "register" ? "register" : "login");
 
   const [formData, setFormData] = React.useState({
     name: "",
@@ -25,7 +26,7 @@ const Login = () => {
       localStorage.setItem("token", data.token);
       toast.success(data.message);
     } catch (error) {
-      toast.error(error?.response?.data?.message || error.message);
+      toast.error(getErrorMessage(error));
     }
   };
 

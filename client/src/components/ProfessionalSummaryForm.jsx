@@ -4,17 +4,23 @@ import { useSelector } from "react-redux";
 import api from "../configs/api";
 import toast from "react-hot-toast";
 
+import { getErrorMessage } from "../utils/getErrorMessage";
+import { isAiError, useFeatures } from "../hooks/useFeatures";
+import AiNotice from "./AiNotice";
 const ProfessionalSummaryForm = ({ data, onChange, setResumeData }) => {
   const { token } = useSelector((state) => state.auth);
   const [isGenerating, setIsGenerating] = useState(false);
+  const features = useFeatures();
+  const [aiNote, setAiNote] = useState("");
+  const aiOff = features.ai?.enabled === false;
 
   const generateSummary = async () => {
     try {
       setIsGenerating(true);
-      const prompt = `enhance my professional summary "${data}"`;
+      setAiNote("");
       const response = await api.post(
         "/api/ai/enhance-pro-sum",
-        { userContent: prompt },
+        { content: data },
         {
           headers: { Authorization: `Bearer ${token}` },
         },
@@ -25,7 +31,8 @@ const ProfessionalSummaryForm = ({ data, onChange, setResumeData }) => {
       }));
       toast.success("Summary enhanced!");
     } catch (error) {
-      toast.error(error?.response?.data?.message || error.message);
+      if (isAiError(error)) setAiNote(getErrorMessage(error));
+      else toast.error(getErrorMessage(error));
     } finally {
       setIsGenerating(false);
     }
@@ -46,7 +53,7 @@ const ProfessionalSummaryForm = ({ data, onChange, setResumeData }) => {
 
         {/* Quartz AI Button */}
         <button
-          disabled={isGenerating}
+          disabled={isGenerating || aiOff || !data?.trim()}
           onClick={generateSummary}
           className="flex items-center gap-2 px-4 py-2 text-xs font-bold bg-violet-50 text-violet-600 rounded-xl hover:bg-violet-600 hover:text-white transition-all duration-300 disabled:opacity-40 shadow-sm border border-violet-100 active:scale-95"
         >
@@ -58,6 +65,8 @@ const ProfessionalSummaryForm = ({ data, onChange, setResumeData }) => {
           {isGenerating ? "REFINING..." : "AI ENHANCE"}
         </button>
       </div>
+
+      {(aiOff || aiNote) && <AiNotice message={aiNote} />}
 
       <div className="relative group">
         <textarea

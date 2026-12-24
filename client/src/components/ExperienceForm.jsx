@@ -4,9 +4,15 @@ import { useSelector } from "react-redux";
 import api from "../configs/api";
 import toast from "react-hot-toast";
 
+import { getErrorMessage } from "../utils/getErrorMessage";
+import { isAiError, useFeatures } from "../hooks/useFeatures";
+import AiNotice from "./AiNotice";
 const ExperienceForm = ({ data, onChange }) => {
   const { token } = useSelector((state) => state.auth);
   const [generatingIndex, setGeneratingIndex] = useState(-1);
+  const features = useFeatures();
+  const [aiNote, setAiNote] = useState("");
+  const aiOff = features.ai?.enabled === false;
 
   const addExperience = () => {
     const newExperience = {
@@ -33,19 +39,24 @@ const ExperienceForm = ({ data, onChange }) => {
 
   const generateDescription = async (index) => {
     setGeneratingIndex(index);
+    setAiNote("");
     const experience = data[index];
-    const prompt = `enhance this job description ${experience.description} for the position of ${experience.position} at ${experience.company}.`;
 
     try {
       const { data: resData } = await api.post(
         "api/ai/enhance-job-desc",
-        { userContent: prompt },
+        {
+          content: experience.description,
+          position: experience.position,
+          company: experience.company,
+        },
         { headers: { Authorization: `Bearer ${token}` } }, // Standardized bearer token
       );
       updateExperience(index, "description", resData.enhancedContent);
       toast.success("AI Enhancement complete!");
     } catch (error) {
-      toast.error(error.message);
+      if (isAiError(error)) setAiNote(getErrorMessage(error));
+      else toast.error(getErrorMessage(error));
     } finally {
       setGeneratingIndex(-1);
     }
@@ -53,6 +64,7 @@ const ExperienceForm = ({ data, onChange }) => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
+      {(aiOff || aiNote) && <AiNotice message={aiNote} />}
       {/* Header Section */}
       <div className="flex items-center justify-between">
         <div>
@@ -196,7 +208,9 @@ const ExperienceForm = ({ data, onChange }) => {
                   <button
                     onClick={() => generateDescription(index)}
                     disabled={
+                      aiOff ||
                       generatingIndex === index ||
+                      !experience.description?.trim() ||
                       !experience.position ||
                       !experience.company
                     }

@@ -1,0 +1,55 @@
+# Render Blueprint for the two backend services. The frontend is deployed separately on Vercel (see docs/DEPLOYMENT.md).
+# NOTE: written from Render's documented blueprint format but NOT validated against Render. Review it in the
+# dashboard before applying, or create the services by hand using the same settings.
+envVarGroups:
+  - name: craftedcv-shared
+    envVars:
+      - key: ANALYZER_API_KEY   # one generated secret shared by the API and the analyzer
+        generateValue: true
+
+services:
+  - type: web
+    name: craftedcv-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: craftedcv-shared
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY       # hops in front of the app; verify after the first deploy (see docs/DEPLOYMENT.md)
+        value: "1"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: IMAGEKIT_PRIVATE_KEY
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: ANALYZER_URL      # the analyzer's public https URL
+        sync: false
+
+  - type: web
+    name: craftedcv-analyzer
+    runtime: python
+    plan: free
+    rootDir: analyzer
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: craftedcv-shared
+      - key: PYTHON_VERSION
+        value: "3.11.9"

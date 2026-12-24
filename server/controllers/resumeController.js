@@ -1,159 +1,102 @@
-import imagekit from "../configs/imageKit.js";
+import { getImageKit } from "../configs/imageKit.js";
 import Resume from "../models/Resume.js";
 import fs from "fs";
+import { AppError, notFound } from "../utils/AppError.js";
 
-// Controller for creating a new resume
+// Inputs are validated by schemas/resume.js before these run; errors go to middlewares/errorHandler.js.
+
 // POST: /api/resumes/create
 export const createResume = async (req, res) => {
-  try {
-    const userId = req.userId;
-    const { title } = req.body;
+  const newResume = await Resume.create({
+    userId: req.userId,
+    title: req.body.title,
+  });
 
-    // Create new resume
-    const newResume = await Resume.create({ userId, title });
-
-    // Return success message
-    return res.status(201).json({
-      message: "Resume created successfully",
-      resume: newResume,
-    });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
-  }
+  return res
+    .status(201)
+    .json({ message: "Resume created successfully", resume: newResume });
 };
 
-// Controller for deleting a resume
-// POST: /api/resumes/delete
+// DELETE: /api/resumes/delete/:resumeId
 export const deleteResume = async (req, res) => {
-  try {
-    const userId = req.userId;
-    const { resumeId } = req.params;
+  const deleted = await Resume.findOneAndDelete({
+    userId: req.userId,
+    _id: req.params.resumeId,
+  });
+  if (!deleted) throw notFound("Resume not found");
 
-    await Resume.findOneAndDelete({ userId, _id: resumeId });
-
-    // Return success message
-    return res.status(200).json({ message: "Resume deleted successfully" });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
-  }
+  return res.status(200).json({ message: "Resume deleted successfully" });
 };
 
-// Get user resume by ID
 // GET: /api/resumes/get/:resumeId
 export const getResumeById = async (req, res) => {
-  try {
-    const userId = req.userId;
-    const { resumeId } = req.params;
+  const resume = await Resume.findOne({
+    userId: req.userId,
+    _id: req.params.resumeId,
+  });
+  if (!resume) throw notFound("Resume not found");
 
-    // Validate ID length/format before querying
-    if (!resumeId || resumeId.length !== 24) {
-      return res.status(400).json({ message: "Invalid Resume ID format" });
-    }
-
-    const resume = await Resume.findOne({ userId, _id: resumeId });
-
-    if (!resume) {
-      return res.status(404).json({ message: "Resume Not Found" });
-    }
-
-    return res.status(200).json({ resume });
-  } catch (error) {
-    console.error("❌ GET RESUME ERROR:", error);
-    return res.status(400).json({ message: error.message });
-  }
+  return res.status(200).json({ resume });
 };
 
-// get resume by id public
-// GET: /api/resumes/public
+// GET: /api/resumes/public/:resumeId
 export const getPublicResumeById = async (req, res) => {
-  try {
-    const { resumeId } = req.params;
-    const resume = await Resume.findOne({ public: true, _id: resumeId });
+  // userId is not needed by viewers and would expose the owner's account id
+  const resume = await Resume.findOne({
+    public: true,
+    _id: req.params.resumeId,
+  }).select("-userId");
+  if (!resume) throw notFound("Resume not found");
 
-    if (!resume) {
-      return res.status(404).json({ message: "Resume not found" });
-    }
-
-    return res.status(200).json({ resume });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
-  }
+  return res.status(200).json({ resume });
 };
 
-// controller for updating a resume
-// PUT: /api/resumes/update
-
+// PUT: /api/resumes/update  (JSON or multipart with an optional "image" file)
 export const updateResume = async (req, res) => {
-  try {
-    const userId = req.userId;
-    const { resumeId, resumeData, removeBackground } = req.body;
-    const image = req.file;
+  const { resumeId, resumeData } = req.body;
+  const image = req.file;
 
-    if (!resumeId) {
-      return res.status(400).json({ message: "Resume ID is required." });
+  if (image) {
+    // Check ownership before spending ImageKit quota on someone else's resume id
+    if (!(await Resume.exists({ _id: resumeId, userId: req.userId }))) {
+      throw notFound("Resume not found or unauthorized.");
     }
-
-    // 1. Parse the resume data first
-    let resumeDataCopy;
+    const stream = fs.createReadStream(image.path);
+    stream.on("error", () => {}); // a failed read surfaces through the upload call; never crash the process
     try {
-      resumeDataCopy =
-        typeof resumeData === "string" ? JSON.parse(resumeData) : resumeData;
-    } catch (parseError) {
-      return res
-        .status(400)
-        .json({ message: "Invalid JSON format in resumeData." });
-    }
-
-    // 2. NOW delete the problematic fields (Moved from the top)
-    if (resumeDataCopy) {
-      delete resumeDataCopy._id;
-      delete resumeDataCopy.userId;
-      delete resumeDataCopy.__v;
-      delete resumeDataCopy.createdAt;
-      delete resumeDataCopy.updatedAt;
-    }
-
-    // 3. Handle Image Upload
-    // Inside updateResume in server/controllers/resumeController.js
-
-    // 3. Handle Image Upload
-    if (image) {
-      const imageBufferData = fs.createReadStream(image.path);
-      const response = await imagekit.files.upload({
-        file: imageBufferData,
+      const response = await getImageKit().files.upload({
+        file: stream,
         fileName: `resume_${resumeId}.png`,
         folder: "user-resumes",
-        transformation: {
-          pre: `w-300,h-300,fo-face,z-0.75`, // Kept fo-face to center on face, but removed e-bgremove
-        },
+        transformation: { pre: `w-300,h-300,fo-face,z-0.75` },
       });
-
-      if (!resumeDataCopy.personal_info) resumeDataCopy.personal_info = {};
-      resumeDataCopy.personal_info.image = response.url;
-      fs.unlinkSync(image.path);
+      resumeData.personal_info = {
+        ...resumeData.personal_info,
+        image: response.url,
+      };
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      console.error("ImageKit upload error:", error.message);
+      throw new AppError(502, "IMAGE_UPLOAD_FAILED", "Image upload failed. Please try again.");
+    } finally {
+      // delete the temp file only once the stream is closed (unlinking mid-open races on some platforms)
+      const removeTemp = () => fs.unlink(image.path, () => {});
+      if (stream.closed) removeTemp();
+      else {
+        stream.once("close", removeTemp);
+        stream.destroy();
+      }
     }
-
-    // 4. Update Database
-    const updatedResume = await Resume.findOneAndUpdate(
-      { _id: resumeId, userId: userId },
-      { $set: resumeDataCopy },
-      {
-        returnDocument: "after",
-        runValidators: true,
-      },
-    );
-
-    if (!updatedResume) {
-      return res
-        .status(404)
-        .json({ message: "Resume not found or unauthorized." });
-    }
-
-    return res
-      .status(200)
-      .json({ message: "Saved successfully!", resume: updatedResume });
-  } catch (error) {
-    console.error("❌ DETAILED SERVER ERROR:", error);
-    return res.status(400).json({ message: error.message });
   }
+
+  const updatedResume = await Resume.findOneAndUpdate(
+    { _id: resumeId, userId: req.userId },
+    { $set: resumeData },
+    { returnDocument: "after", runValidators: true },
+  );
+  if (!updatedResume) throw notFound("Resume not found or unauthorized.");
+
+  return res
+    .status(200)
+    .json({ message: "Saved successfully!", resume: updatedResume });
 };

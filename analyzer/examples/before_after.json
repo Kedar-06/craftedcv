@@ -1,0 +1,11 @@
+{
+  "note": "Illustrative sample bullets, not anyone's real experience. Each 'after' only rewords what the 'before' already says: no numbers or facts are added.",
+  "pairs": [
+    {"before": "Responsible for the checkout service", "after": "Maintained the checkout service"},
+    {"before": "Worked on a dashboard used by 40 analysts", "after": "Built a dashboard used by 40 analysts"},
+    {"before": "Helped reduce page load time by 35%", "after": "Reduced page load time by 35%"},
+    {"before": "The onboarding flow was redesigned and shipped to 12,000 users", "after": "Redesigned and shipped the onboarding flow to 12,000 users"},
+    {"before": "I built the export feature, and wrote the docs, and added tests, and set it up in CI, and reviewed it with the team", "after": "Built the export feature, wrote its docs and added tests for it"},
+    {"before": "Improved the search feature", "after": "Rebuilt the search feature"}
+  ]
+}

@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="CraftedCV analyzer", version=config.ANALYZER_VERSION, lifespan=lifespan,
+app = FastAPI(title="Resume Builder with NLP Feedback analyzer", version=config.ANALYZER_VERSION, lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 
 

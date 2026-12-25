@@ -121,7 +121,7 @@ const Login = () => {
           type="submit"
           className="group mt-6 w-full h-12 rounded-xl text-white font-bold bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
         >
-          {state === "login" ? "Login" : "Join CraftedCV"}
+          {state === "login" ? "Login" : "Join Resume Builder with NLP Feedback"}
           <ArrowRight
             size={18}
             className="group-hover:translate-x-1 transition-transform"

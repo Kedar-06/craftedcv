@@ -19,7 +19,7 @@ const GitHubCTA = () => {
 
         {/* Text Content */}
         <h2 className="text-2xl md:text-3xl font-bold text-slate-900 max-w-2xl px-4 tracking-tight">
-          CraftedCV is <span className="text-indigo-600">Open Source</span>.{" "}
+          Resume Builder with NLP Feedback is <span className="text-indigo-600">Open Source</span>.{" "}
           <br className="hidden md:block" />
           Help us build the future of resumes.
         </h2>
@@ -41,7 +41,7 @@ const GitHubCTA = () => {
           </button>
 
           <a
-            href="https://github.com/KedarGhadyalji/craftedcv"
+            href="https://github.com/KedarGhadyalji/Resume-Builder-with-NLP-Feedback"
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto flex items-center justify-center gap-2 px-10 py-3.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 transition-all hover:-translate-y-1 active:scale-95 shadow-sm"

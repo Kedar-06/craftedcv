@@ -15,14 +15,14 @@ const Footer = () => {
         {/* Brand Logo */}
         <Link to="/" onClick={scrollToTop} className="mb-6">
           <span className="text-xl font-black tracking-tighter text-slate-900">
-            Crafted
-            <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
-              CV
+            Resume Builder with{" "}
+            <span className="bg-linear-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              NLP Feedback
             </span>
           </span>
         </Link>
         {/* Support the Developer Card */}
-        <div className="w-full max-w-2xl bg-white border border-indigo-100 rounded-[24px] p-6 md:p-8 mb-12 shadow-sm relative overflow-hidden group">
+        <div className="w-full max-w-2xl bg-white border border-indigo-100 rounded-3xl p-6 md:p-8 mb-12 shadow-sm relative overflow-hidden group">
           {/* Decorative Background Icon */}
           <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
             <Coffee size={48} className="text-indigo-600 rotate-12" />
@@ -71,7 +71,7 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-slate-200/60 w-full text-center">
           <p className="text-slate-400 text-[10px] uppercase tracking-[0.3em] font-bold">
-            © {currentYear} CraftedCV — Built with Passion & Caffeine
+            © {currentYear} Resume Builder with NLP Feedback — Built with Passion & Caffeine
           </p>
         </div>
       </div>

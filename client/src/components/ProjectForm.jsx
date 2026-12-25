@@ -91,7 +91,7 @@ const ProjectForm = ({ data, onChange }) => {
                       updateProject(index, "name", e.target.value)
                     }
                     type="text"
-                    placeholder="e.g. CraftedCV - AI Portfolio Builder"
+                    placeholder="e.g. Resume Builder with NLP Feedback"
                     className="w-full px-4 py-2.5 text-sm bg-slate-50/50 border border-slate-200 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all"
                   />
                 </div>

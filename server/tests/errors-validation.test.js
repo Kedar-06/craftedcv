@@ -38,6 +38,22 @@ describe("error format", () => {
     expect(JSON.stringify(res.body)).not.toContain("secret");
   });
 
+  test("only real faults are logged: not a deliberate 503 and not client mistakes", async () => {
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    const off = await request(app).post("/api/analysis").set(authHeader()).send({ sections: {} });
+    expect(off.status).toBe(503);
+    expect(off.body.error.code).toBe("ANALYZER_DISABLED");
+    expect(log).not.toHaveBeenCalled();
+
+    // client mistakes (malformed JSON, duplicate email, oversized upload) are 4xx and are not logged either
+    await request(app).post("/api/users/login").set("Content-Type", "application/json").send("{bad").expect(400);
+    expect(log).not.toHaveBeenCalled();
+
+    jest.spyOn(Resume, "findOne").mockRejectedValue(new Error("boom"));
+    await request(app).get(`/api/resumes/get/${RESUME_ID}`).set(authHeader()).expect(500);
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
   test("database outage -> 503", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
     const err = new Error("x");

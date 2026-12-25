@@ -1,4 +1,5 @@
 import request from "supertest";
+import { jest } from "@jest/globals";
 import { authHeader } from "./helpers.js";
 
 // Runs only when a real analyzer is reachable (CI starts one; locally: ANALYZER_E2E_URL=http://localhost:8000
@@ -34,6 +35,7 @@ maybe("Node API <-> real Python analyzer", () => {
   });
 
   test("a wrong shared secret is reported as unavailable, not leaked", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {}); // the failure is the point of this test
     process.env.ANALYZER_API_KEY = "wrong";
     const res = await request(app).post("/api/analysis").set(authHeader()).send(draft);
     process.env.ANALYZER_API_KEY = process.env.ANALYZER_E2E_KEY;

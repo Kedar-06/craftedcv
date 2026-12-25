@@ -33,7 +33,10 @@ export const errorHandler = (err, req, res, next) => {
   if (req.file?.path) fs.unlink(req.file.path, () => {});
 
   const e = normalize(err);
-  if (e.status >= 500) console.error(`[${req.method} ${req.originalUrl}]`, err);
+  // Log real faults only: library errors that end up as 5xx (including a database outage) and 500, 502 and 504.
+  // Client mistakes (4xx) and a deliberate 503 from an AppError, such as "analyzer switched off", are expected.
+  const isFault = e.status >= 500 && (!(err instanceof AppError) || [500, 502, 504].includes(e.status));
+  if (isFault) console.error(`[${req.method} ${req.originalUrl}]`, err);
 
   const body = { error: { code: e.code, message: e.message } };
   if (e.details) body.error.details = e.details;

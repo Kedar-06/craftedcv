@@ -69,6 +69,9 @@ cd analyzer && python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt       # includes the pinned en_core_web_sm model
 ANALYZER_API_KEY=choose-a-long-random-value uvicorn app.main:app --port 8000
 # then in server/.env:  ANALYZER_URL=http://localhost:8000  and the same ANALYZER_API_KEY
+#
+# If spaCy will not install (for example on a very new Python version), the analyzer still works in
+# lite mode: pip install fastapi uvicorn   (GET /health then reports "mode": "lite")
 
 # 3. Frontend
 cd client && cp .env.sample .env      # VITE_BASE_URL=http://localhost:3000 (the API's address)

@@ -45,7 +45,7 @@ Environment: `ANALYZER_API_KEY` (a long random value; the same one goes to the A
 | `NODE_ENV` | `production` (also stops Express from ever printing stack traces) |
 | `MONGODB_URI` | Atlas string, no database name |
 | `JWT_SECRET` | 32+ random characters. **Existing sessions are invalidated if you change it** |
-| `CORS_ORIGINS` | Exact frontend origin(s), e.g. `https://craftedcv.vercel.app`, no trailing path. Vercel preview URLs are **not** allowed unless you list them |
+| `CORS_ORIGINS` | Exact frontend origin(s), e.g. `https://resume-builder-with-nlp-feedback.vercel.app`, no trailing path. Vercel preview URLs are **not** allowed unless you list them |
 | `TRUST_PROXY` | `1` to start; see below |
 | `IMAGEKIT_PRIVATE_KEY` | Optional; only photo upload needs it |
 | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Optional; your OpenAI-compatible provider. Omit all three to run without AI |

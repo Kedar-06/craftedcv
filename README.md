@@ -1,4 +1,4 @@
-# CraftedCV
+# Resume Builder with NLP Feedback
 
 A full-stack resume builder with live preview, ATS-friendly templates, PDF export, and **two kinds of feedback**:
 
@@ -143,4 +143,4 @@ Vercel (frontend) + Render (API and analyzer) + MongoDB Atlas. Step-by-step sett
 
 ## More
 
-`CraftedCV_DEVELOPER.md` is the original developer reference. It predates the hardening work; see the note at its top for what changed.
+`Resume-Builder-with-NLP-Feedback_DEVELOPER.md` is the original developer reference. It predates the hardening work; see the note at its top for what changed.

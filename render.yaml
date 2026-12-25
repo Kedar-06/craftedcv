@@ -2,14 +2,14 @@
 # NOTE: written from Render's documented blueprint format but NOT validated against Render. Review it in the
 # dashboard before applying, or create the services by hand using the same settings.
 envVarGroups:
-  - name: craftedcv-shared
+  - name: resume-builder-with-nlp-feedback-shared
     envVars:
       - key: ANALYZER_API_KEY   # one generated secret shared by the API and the analyzer
         generateValue: true
 
 services:
   - type: web
-    name: craftedcv-api
+    name: resume-builder-with-nlp-feedback-api
     runtime: node
     plan: free
     rootDir: server
@@ -17,7 +17,7 @@ services:
     startCommand: node server.js
     healthCheckPath: /health
     envVars:
-      - fromGroup: craftedcv-shared
+      - fromGroup: resume-builder-with-nlp-feedback-shared
       - key: NODE_VERSION
         value: "22"
       - key: NODE_ENV
@@ -42,7 +42,7 @@ services:
         sync: false
 
   - type: web
-    name: craftedcv-analyzer
+    name: resume-builder-with-nlp-feedback-analyzer
     runtime: python
     plan: free
     rootDir: analyzer
@@ -50,6 +50,6 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /health
     envVars:
-      - fromGroup: craftedcv-shared
+      - fromGroup: resume-builder-with-nlp-feedback-shared
       - key: PYTHON_VERSION
         value: "3.11.9"

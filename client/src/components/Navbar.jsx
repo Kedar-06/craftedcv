@@ -20,10 +20,10 @@ const Navbar = () => {
       <nav className="flex items-center justify-between max-w-7xl mx-auto px-6 py-3 text-slate-800 transition-all">
         {/* Logo Section */}
         <Link to="/" className="flex items-center gap-1 group">
-          <span className="text-2xl font-black tracking-tighter text-slate-900">
-            Crafted
+          <span className="text-base md:text-xl font-black tracking-tighter text-slate-900">
+            Resume Builder with{" "}
             <span className="bg-linear-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
-              CV
+              NLP Feedback
             </span>
           </span>
         </Link>
